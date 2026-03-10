@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UBNIC — Evidência e Tecnologia ao Serviço da Decisão Clínica</title>
+<meta name="description" content="UBNIC — Plataforma clínica de apoio à decisão médica baseada na melhor evidência. Ferramentas de decisão, relatórios estruturados e medição de resultados.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg width='64' height='64' viewBox='0 0 100 100' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='100' height='100' rx='20' fill='%233b877b'/%3E%3Cpath d='M28 30 V50 C28 75 40 82 50 82 C60 82 72 75 72 50 V30' stroke='white' stroke-width='12' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='28' cy='30' r='8' fill='white'/%3E%3Ccircle cx='50' cy='82' r='8' fill='white'/%3E%3Ccircle cx='72' cy='30' r='8' fill='white'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=DM+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>
+(function(){
+  var t;try{t=localStorage.getItem('ubnic-theme')}catch(e){}
+  if(!t)t=window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';
+  document.documentElement.setAttribute('data-theme',t);
+})();
+</script>
+<style>
+/* ─── Reset & Base ─── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;font-size:16px}
+body{font-family:'DM Sans',sans-serif;line-height:1.6;overflow-x:hidden;min-height:100vh}
+
+/* ─── UBNIC Design Tokens ─── */
+:root{
+  --teal:#3b877b;--teal-light:#4a9e90;--teal-dark:#2a6058;
+  --cyan:#2a6058;
+  --bg:#0f1419;--bg-elevated:#151c23;--bg-glass:rgba(15,20,25,0.65);
+  --t1:#e0e6ed;--t2:#a0aab4;--t3:#6b7886;
+  --green:#2ecc71;--amber:#e67e22;--red:#e74c3c;--purple:#a56cc1;
+  --glass-border:rgba(255,255,255,0.08);
+  --glass-blur:16px;
+  --shadow:0 8px 32px rgba(0,0,0,0.3);
+  --shadow-teal:0 4px 24px rgba(59,135,123,0.25);
+  --radius:16px;--radius-sm:10px;--radius-xs:6px;
+}
+[data-theme="light"]{
+  --bg:#f4f7f6;--bg-elevated:#ffffff;--bg-glass:rgba(255,255,255,0.70);
+  --t1:#2c3e50;--t2:#5a6b7d;--t3:#8899a6;
+  --teal:#3b877b;--teal-light:#4a9e90;
+  --glass-border:rgba(59,135,123,0.12);
+  --shadow:0 8px 32px rgba(0,0,0,0.08);
+  --shadow-teal:0 4px 24px rgba(59,135,123,0.15);
+}
+
+body{background:var(--bg);color:var(--t1);transition:background .4s,color .4s}
+
+/* ─── Animated Background ─── */
+.bg-canvas{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.bg-orb{position:absolute;border-radius:50%;filter:blur(100px);opacity:.12;animation:drift 20s ease-in-out infinite alternate}
+.bg-orb.a{width:600px;height:600px;background:var(--teal);top:-10%;left:-10%;animation-delay:0s}
+.bg-orb.b{width:500px;height:500px;background:var(--purple);bottom:-15%;right:-10%;animation-delay:-7s}
+.bg-orb.c{width:400px;height:400px;background:var(--teal-light);top:50%;left:50%;animation-delay:-14s}
+[data-theme="light"] .bg-orb{opacity:.06}
+@keyframes drift{
+  0%{transform:translate(0,0) scale(1)}
+  33%{transform:translate(40px,-30px) scale(1.05)}
+  66%{transform:translate(-20px,50px) scale(.95)}
+  100%{transform:translate(30px,20px) scale(1.02)}
+}
+
+/* ─── Grid Lines (subtle) ─── */
+.grid-lines{position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:
+    linear-gradient(var(--glass-border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--glass-border) 1px, transparent 1px);
+  background-size:80px 80px;
+  opacity:.3;
+}
+[data-theme="light"] .grid-lines{opacity:.2}
+
+/* ─── Layout ─── */
+.page-wrapper{position:relative;z-index:1;display:flex;flex-direction:column;min-height:100vh}
+.container{max-width:1120px;margin:0 auto;padding:0 2rem;width:100%}
+
+/* ─── Theme Toggle ─── */
+.theme-toggle{position:fixed;top:1.5rem;right:1.5rem;z-index:100;
+  width:44px;height:44px;border:1px solid var(--glass-border);border-radius:50%;
+  background:var(--bg-glass);backdrop-filter:blur(var(--glass-blur));
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:transform .2s,border-color .2s;font-size:1.1rem;color:var(--t2);
+}
+.theme-toggle:hover{transform:scale(1.1);border-color:var(--teal)}
+.theme-toggle .icon-sun,.theme-toggle .icon-moon{position:absolute;transition:opacity .3s,transform .3s}
+[data-theme="dark"] .theme-toggle .icon-sun{opacity:1;transform:rotate(0)}
+[data-theme="dark"] .theme-toggle .icon-moon{opacity:0;transform:rotate(90deg)}
+[data-theme="light"] .theme-toggle .icon-sun{opacity:0;transform:rotate(-90deg)}
+[data-theme="light"] .theme-toggle .icon-moon{opacity:1;transform:rotate(0)}
+
+/* ─── Navigation ─── */
+nav{padding:1.5rem 0;display:flex;align-items:center;justify-content:space-between}
+.nav-logo{display:flex;align-items:center;text-decoration:none;color:var(--t1)}
+.nav-logo svg{height:48px;width:auto}
+.nav-links{display:flex;gap:2rem;align-items:center}
+.nav-links a{color:var(--t2);text-decoration:none;font-size:.875rem;font-weight:500;
+  transition:color .2s;position:relative}
+.nav-links a:hover{color:var(--teal-light)}
+.nav-links a::after{content:'';position:absolute;bottom:-4px;left:0;width:0;height:2px;
+  background:var(--teal);transition:width .25s}
+.nav-links a:hover::after{width:100%}
+
+/* ─── Hero ─── */
+.hero{padding:6rem 0 4rem;text-align:center}
+.hero-badge{display:inline-flex;align-items:center;gap:.5rem;
+  background:var(--bg-glass);backdrop-filter:blur(var(--glass-blur));
+  border:1px solid var(--glass-border);border-radius:99px;
+  padding:.4rem 1.2rem;font-size:.8rem;font-weight:500;color:var(--teal-light);
+  margin-bottom:2rem;letter-spacing:.04em;text-transform:uppercase;
+  animation:fadeUp .8s ease both}
+.hero-badge .dot{width:6px;height:6px;border-radius:50%;background:var(--teal);
+  animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+.hero h1{font-family:'Playfair Display',serif;font-size:clamp(2.5rem,6vw,4.5rem);
+  font-weight:700;line-height:1.1;letter-spacing:-.02em;
+  margin-bottom:1.5rem;animation:fadeUp .8s ease .1s both}
+.hero h1 .accent{color:var(--teal-light);font-style:italic}
+
+.hero-sub{font-size:clamp(1rem,2vw,1.25rem);color:var(--t2);max-width:640px;
+  margin:0 auto 3rem;line-height:1.7;font-weight:300;animation:fadeUp .8s ease .2s both}
+
+@keyframes fadeUp{
+  from{opacity:0;transform:translateY(24px)}
+  to{opacity:1;transform:translateY(0)}
+}
+
+/* ─── Connection Visual (SVG scroll morph) ─── */
+.hero-visual{position:relative;width:100%;max-width:620px;margin:0 auto 2rem;
+  animation:fadeUp .8s ease .3s both}
+.hero-visual svg{width:100%;height:auto;display:block}
+.hnode{transition:none}
+.hnode.hub{filter:drop-shadow(0 0 12px rgba(74,158,144,.5))}
+.hnode:not(.hub){filter:drop-shadow(0 0 8px rgba(59,135,123,.4))}
+.hlabel{font-family:'DM Sans',sans-serif;font-size:11px;font-weight:500;
+  fill:var(--t3);text-anchor:middle;letter-spacing:.04em;text-transform:uppercase;
+  transition:none}
+.hlabel.hub-label{fill:var(--teal-light);font-weight:600;font-size:12px}
+
+/* Ripple rings behind nodes */
+.hripple{fill:none;stroke:var(--teal);stroke-width:1.5;opacity:.5;
+  animation:svgRipple 3s ease-in-out infinite}
+.hripple:nth-of-type(2){animation-delay:.6s}
+.hripple:nth-of-type(3){animation-delay:1.2s}
+.hripple:nth-of-type(4){animation-delay:1.8s}
+.hripple:nth-of-type(5){animation-delay:2.4s}
+@keyframes svgRipple{
+  0%,100%{r:8;stroke-opacity:1}
+  50%{r:24;stroke-opacity:0}
+}
+
+/* ─── Tools Section ─── */
+.section{padding:4rem 0}
+.section-label{font-size:.75rem;font-weight:600;color:var(--teal);text-transform:uppercase;
+  letter-spacing:.1em;margin-bottom:.75rem}
+.section-title{font-family:'Playfair Display',serif;font-size:clamp(1.5rem,3vw,2.25rem);
+  font-weight:600;margin-bottom:.75rem;line-height:1.2}
+.section-desc{color:var(--t2);font-size:1rem;max-width:540px;line-height:1.7;margin-bottom:3rem}
+
+.tools-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:1.5rem}
+
+.tool-card{position:relative;background:var(--bg-glass);backdrop-filter:blur(var(--glass-blur));
+  border:1px solid var(--glass-border);border-radius:var(--radius);
+  padding:2rem;transition:transform .3s,border-color .3s,box-shadow .3s;
+  text-decoration:none;color:var(--t1);display:flex;flex-direction:column;
+  overflow:hidden;cursor:pointer}
+.tool-card:hover{transform:translateY(-4px);border-color:var(--teal);box-shadow:var(--shadow-teal)}
+.tool-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;
+  background:linear-gradient(90deg,var(--teal),var(--teal-light));opacity:0;transition:opacity .3s}
+.tool-card:hover::before{opacity:1}
+
+.tool-icon{width:48px;height:48px;border-radius:var(--radius-sm);
+  background:rgba(59,135,123,.1);display:flex;align-items:center;justify-content:center;
+  margin-bottom:1.25rem;color:var(--teal);font-size:1.3rem}
+.tool-card h3{font-family:'Playfair Display',serif;font-size:1.2rem;font-weight:600;margin-bottom:.5rem}
+.tool-card .tool-sub{font-family:'IBM Plex Mono',monospace;font-size:.75rem;color:var(--teal);
+  margin-bottom:.75rem;font-weight:500}
+.tool-card p{color:var(--t2);font-size:.9rem;line-height:1.6;flex:1}
+.tool-card .tool-url{display:inline-flex;align-items:center;gap:.35rem;
+  font-family:'IBM Plex Mono',monospace;font-size:.75rem;color:var(--teal-light);
+  margin-top:1.25rem;opacity:.7;transition:opacity .2s}
+.tool-card:hover .tool-url{opacity:1}
+
+/* ─── Vision Section ─── */
+.vision{padding:5rem 0;text-align:center;max-width:720px;margin:0 auto}
+.vision h2{font-family:'Playfair Display',serif;font-size:clamp(1.5rem,3vw,2rem);
+  font-weight:600;margin-bottom:1.5rem;line-height:1.3}
+.vision p{color:var(--t2);font-size:1rem;line-height:1.8;margin-bottom:1rem}
+.vision p:last-of-type{margin-bottom:2rem}
+.vision a.inline-link{color:var(--teal);font-weight:600;text-decoration:none;
+  border-bottom:2px solid rgba(59,135,123,.3);transition:border-color .2s}
+.vision a.inline-link:hover{border-color:var(--teal)}
+.vision em{font-style:italic;color:var(--t1)}
+.vision-affiliations{display:flex;justify-content:center;align-items:center;gap:1.5rem;
+  flex-wrap:wrap;color:var(--t3);font-size:.85rem;font-weight:500}
+.vision-affiliations .sep{color:var(--glass-border);font-size:.75rem}
+.vision-affiliations svg{flex-shrink:0;opacity:.5}
+
+/* ─── Timeline Roadmap ─── */
+.roadmap{padding:4rem 0 5rem}
+.roadmap-header{margin-bottom:3rem;display:flex;align-items:flex-end;justify-content:space-between;
+  flex-wrap:wrap;gap:1rem}
+.roadmap-header h2{font-family:'Playfair Display',serif;font-size:clamp(1.5rem,3vw,2.25rem);
+  font-weight:600;line-height:1.2}
+.roadmap-header p{color:var(--t2);font-size:1rem;margin-top:.25rem}
+.roadmap-badge{display:inline-flex;align-items:center;gap:.5rem;
+  background:rgba(230,126,34,.08);border:1px solid rgba(230,126,34,.2);
+  border-radius:99px;padding:.35rem 1rem;font-size:.8rem;color:var(--amber);font-weight:500;
+  white-space:nowrap}
+
+.timeline{position:relative;padding-left:2rem;margin-left:.75rem;
+  border-left:2px solid var(--glass-border)}
+.tl-item{position:relative;padding-bottom:2.5rem}
+.tl-item:last-child{padding-bottom:0}
+.tl-node{position:absolute;left:-2rem;top:.35rem;width:16px;height:16px;border-radius:50%;
+  background:var(--bg);border:3px solid var(--teal);transform:translateX(calc(-50% + 1px))}
+.tl-node.active{border-color:var(--teal);background:var(--teal)}
+.tl-node.pending{border-color:var(--t3);background:var(--bg)}
+.tl-content{background:var(--bg-glass);backdrop-filter:blur(var(--glass-blur));
+  border:1px solid var(--glass-border);border-radius:var(--radius-sm);
+  padding:1.5rem;transition:border-color .3s,box-shadow .3s}
+.tl-content:hover{border-color:var(--teal);box-shadow:var(--shadow-teal)}
+.tl-top{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;
+  margin-bottom:.5rem;flex-wrap:wrap}
+.tl-content h4{font-size:1.05rem;font-weight:600}
+.tl-phase{font-family:'IBM Plex Mono',monospace;font-size:.7rem;font-weight:500;
+  padding:.25rem .6rem;border-radius:var(--radius-xs);white-space:nowrap}
+.tl-phase.ethics{background:rgba(230,126,34,.1);color:var(--amber);border:1px solid rgba(230,126,34,.2)}
+.tl-phase.arch{background:rgba(59,135,123,.1);color:var(--teal);border:1px solid rgba(59,135,123,.2)}
+.tl-phase.plan{background:rgba(107,120,134,.1);color:var(--t3);border:1px solid rgba(107,120,134,.2)}
+.tl-content p{color:var(--t2);font-size:.9rem;line-height:1.6}
+.tl-meta{display:flex;align-items:center;gap:.4rem;margin-top:.75rem;
+  font-family:'IBM Plex Mono',monospace;font-size:.75rem;color:var(--t3)}
+.tl-meta svg{opacity:.6}
+
+/* ─── Footer ─── */
+footer{margin-top:auto;padding:2.5rem 0;border-top:1px solid var(--glass-border)}
+.footer-inner{display:flex;align-items:center;justify-content:space-between}
+.footer-brand{display:flex;align-items:center}
+.footer-brand svg{height:22px;width:auto}
+.footer-copy{font-size:.75rem;color:var(--t3)}
+.footer-tagline{font-size:.8rem;color:var(--t3);font-weight:500}
+
+/* ─── Responsive ─── */
+@media(max-width:768px){
+  .tools-grid{grid-template-columns:1fr}
+  .vision-affiliations{flex-direction:column;gap:.5rem}
+  .vision-affiliations .sep{display:none}
+  .roadmap-header{flex-direction:column;align-items:flex-start}
+  .nav-links{display:none}
+  .hero{padding:4rem 0 3rem}
+  .hero-visual{max-width:400px}
+  .footer-inner{flex-direction:column;gap:1rem;text-align:center}
+}
+@media(max-width:480px){
+  .hero h1{font-size:2rem}
+  .container{padding:0 1.25rem}
+  .tool-card{padding:1.5rem}
+  .vision{padding:3rem 1rem}
+}
+
+/* ─── Scroll Animations ─── */
+.reveal{opacity:0;transform:translateY(20px);transition:opacity .6s ease,transform .6s ease}
+.reveal.visible{opacity:1;transform:translateY(0)}
+</style>
+</head>
+<body>
+
+<!-- Background Effects -->
+<div class="bg-canvas">
+  <div class="bg-orb a"></div>
+  <div class="bg-orb b"></div>
+  <div class="bg-orb c"></div>
+</div>
+<div class="grid-lines"></div>
+
+<!-- Theme Toggle -->
+<button class="theme-toggle" onclick="toggleTheme()" aria-label="Alternar tema">
+  <span class="icon-sun">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+  </span>
+  <span class="icon-moon">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+  </span>
+</button>
+
+<div class="page-wrapper">
+
+  <!-- Nav -->
+  <header>
+    <div class="container">
+      <nav>
+        <a href="https://ubnic.com" class="nav-logo">
+          <svg viewBox="0 0 320 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M28 30 V50 C28 75 40 82 50 82 C60 82 72 75 72 50 V30" stroke="var(--teal)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="28" cy="30" r="7" fill="var(--teal)" stroke="var(--bg)" stroke-width="2.5"/>
+            <circle cx="50" cy="82" r="7" fill="var(--teal)" stroke="var(--bg)" stroke-width="2.5"/>
+            <circle cx="72" cy="30" r="7" fill="var(--teal)" stroke="var(--bg)" stroke-width="2.5"/>
+            <text x="95" y="68" font-family="system-ui, -apple-system, sans-serif" font-weight="bold" font-size="42" letter-spacing="-1" fill="var(--t1)">UBNIC</text>
+          </svg>
+        </a>
+        <div class="nav-links">
+          <a href="javascript:void(0)" onclick="document.getElementById('tools').scrollIntoView({behavior:'smooth'})">Ferramentas</a>
+          <a href="javascript:void(0)" onclick="document.getElementById('mission').scrollIntoView({behavior:'smooth'})">Visão Clínica</a>
+          <a href="javascript:void(0)" onclick="document.getElementById('roadmap').scrollIntoView({behavior:'smooth'})">Roadmap</a>
+          <a href="https://joaopedrocampos.ubnic.com" target="_blank" rel="noopener">Diretor Clínico</a>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="container">
+      <div class="hero-badge">
+        <span class="dot"></span>
+        Plataforma em desenvolvimento
+      </div>
+      <h1>A melhor <span class="accent">evidência</span><br>ao serviço da decisão clínica</h1>
+      <p class="hero-sub">
+        Reunimos informação clínica estruturada e a evidência científica mais actual
+        para apoiar o médico na tomada de decisões fundamentadas.
+      </p>
+
+      <!-- Node connection visual — morphs from line to U logo on scroll -->
+      <div class="hero-visual" aria-hidden="true">
+        <svg id="hero-svg" viewBox="0 0 600 280" preserveAspectRatio="xMidYMid meet">
+          <!-- Single morphing path (line → U) -->
+          <path id="hero-path" stroke="var(--teal)" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".45"/>
+          <!-- Ripple rings -->
+          <circle class="hripple" cx="0" cy="0" r="7"/>
+          <circle class="hripple" cx="0" cy="0" r="7"/>
+          <circle class="hripple" cx="0" cy="0" r="7"/>
+          <circle class="hripple" cx="0" cy="0" r="7"/>
+          <circle class="hripple" cx="0" cy="0" r="7"/>
+          <!-- Nodes: 0=Dados, 1=Evidência, 2=UBNIC, 3=Decisão, 4=Outcome -->
+          <circle class="hnode" cx="0" cy="0" r="7" fill="var(--teal)"/>
+          <circle class="hnode fade-node" cx="0" cy="0" r="7" fill="var(--teal)"/>
+          <circle class="hnode hub" cx="0" cy="0" r="10" fill="var(--teal-light)"/>
+          <circle class="hnode fade-node" cx="0" cy="0" r="7" fill="var(--teal)"/>
+          <circle class="hnode" cx="0" cy="0" r="7" fill="var(--teal)"/>
+          <!-- Logo node rings (bg-stroke, fade in at end) -->
+          <circle class="logo-ring" cx="0" cy="0" r="0" fill="var(--teal)" stroke="var(--bg)" stroke-width="2.5" opacity="0"/>
+          <circle class="logo-ring" cx="0" cy="0" r="0" fill="var(--teal-light)" stroke="var(--bg)" stroke-width="2.5" opacity="0"/>
+          <circle class="logo-ring" cx="0" cy="0" r="0" fill="var(--teal)" stroke="var(--bg)" stroke-width="2.5" opacity="0"/>
+          <!-- Labels -->
+          <text class="hlabel" x="0" y="0">Dados</text>
+          <text class="hlabel fade-label" x="0" y="0">Evidência</text>
+          <text class="hlabel hub-label" x="0" y="0">UBNIC</text>
+          <text class="hlabel fade-label" x="0" y="0">Decisão</text>
+          <text class="hlabel" x="0" y="0">Outcome</text>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tools -->
+  <section class="section" id="tools">
+    <div class="container">
+      <div class="section-label">Ferramentas Disponíveis</div>
+      <div class="section-title">Apoio à decisão, hoje <span style="font-family:'IBM Plex Mono',monospace;font-size:.5em;color:var(--amber);font-weight:500;vertical-align:middle;margin-left:.5rem">BETA</span></div>
+      <p class="section-desc">
+        Ferramentas clínicas em fase de avaliação, baseadas na melhor evidência disponível. Concebidas de médicos para médicos.
+      </p>
+
+      <div class="tools-grid">
+        <!-- KDS -->
+        <a href="https://joelho.ubnic.com" target="_blank" rel="noopener" class="tool-card reveal">
+          <div class="tool-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+          </div>
+          <h3>Knee Decision Support</h3>
+          <div class="tool-sub">KDS — Módulos Clínicos</div>
+          <p>Sistema multi-modular de apoio à decisão para patologia do joelho. Artrite séptica, patologia óssea, osteotomia, prótese, patologia meniscal, ligamentar e patelofemoral.</p>
+          <span class="tool-url">joelho.ubnic.com <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17L17 7M17 7H7M17 7v10"/></svg></span>
+        </a>
+
+        <!-- KMSR -->
+        <a href="https://rm.ubnic.com" target="_blank" rel="noopener" class="tool-card reveal">
+          <div class="tool-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+          </div>
+          <h3>Knee MRI Structured Report</h3>
+          <div class="tool-sub">KMSR — Relatório Estruturado</div>
+          <p>Relatório estruturado de RM do joelho com geração automática de texto, destaque de achados patológicos e classificações internacionais integradas (ICRS, Belair, Crues-Stoller).</p>
+          <span class="tool-url">rm.ubnic.com <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17L17 7M17 7H7M17 7v10"/></svg></span>
+        </a>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- Sobre a Visão Clínica -->
+  <section class="vision reveal" id="mission">
+    <div class="container">
+      <h2>Sobre a Visão Clínica</h2>
+      <p>
+        A UBNIC foi fundada e é dirigida pelo
+        <a href="https://joaopedrocampos.ubnic.com" target="_blank" rel="noopener" class="inline-link">Dr. João Pedro Campos</a>,
+        com o compromisso de estreitar o fosso entre a literatura de excelência e a prática clínica diária.
+        As ferramentas aqui desenvolvidas operam sob a premissa de que a decisão em saúde deve ser estruturada,
+        baseada na melhor evidência disponível e centrada em <em>outcomes</em> quantificáveis.
+      </p>
+      <p>
+        Não substituímos o julgamento clínico — potenciamo-lo. Cada ferramenta é desenhada
+        para reduzir a distância entre a literatura publicada e a consulta, tornando o conhecimento
+        acessível, estruturado e clinicamente aplicável.
+      </p>
+      <div class="vision-affiliations">
+        <span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="display:inline;vertical-align:middle;margin-right:4px"><path d="M3 21h18M9 8h1M9 12h1M9 16h1M14 8h1M14 12h1M14 16h1M5 21V5a2 2 0 012-2h10a2 2 0 012 2v16"/></svg>
+          ULS Matosinhos (Hospital Pedro Hispano)
+        </span>
+        <span class="sep">|</span>
+        <span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="display:inline;vertical-align:middle;margin-right:4px"><path d="M3 21h18M9 8h1M9 12h1M9 16h1M14 8h1M14 12h1M14 16h1M5 21V5a2 2 0 012-2h10a2 2 0 012 2v16"/></svg>
+          Hospital Lusíadas Maia (Equipa ORTO+)
+        </span>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- Roadmap Timeline -->
+  <section class="roadmap" id="roadmap">
+    <div class="container">
+      <div class="roadmap-header">
+        <div>
+          <h2>Roadmap &amp; Pipeline Clínico</h2>
+          <p>Projetos estruturais em fase de auditoria, planeamento e desenvolvimento.</p>
+        </div>
+        <div class="roadmap-badge">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+          Arquitetura em curso
+        </div>
+      </div>
+
+      <div class="timeline">
+        <!-- PROMs -->
+        <div class="tl-item reveal">
+          <div class="tl-node active"></div>
+          <div class="tl-content">
+            <div class="tl-top">
+              <h4>UBNIC-PROMs</h4>
+              <span class="tl-phase ethics">Submissão Ética</span>
+            </div>
+            <p>
+              Plataforma digital para recolha sistemática e validação de
+              <em>Patient-Reported Outcome Measures</em> em Português Europeu.
+              Protocolo v2.1 com correções COSMIN e novos thresholds BPII 2.0.
+            </p>
+            <div class="tl-meta">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+              Alvo: Publicação Protocolo BMJ Open
+            </div>
+          </div>
+        </div>
+
+        <!-- Clinical Management -->
+        <div class="tl-item reveal">
+          <div class="tl-node active"></div>
+          <div class="tl-content">
+            <div class="tl-top">
+              <h4>UBNIC Clinical Management System</h4>
+              <span class="tl-phase arch">Definição de Arquitetura</span>
+            </div>
+            <p>
+              Plataforma multi-tenant self-hosted para gestão clínica integrada.
+              Recolha automática de PROMs, planeamento cirúrgico, coordenação de equipas
+              e infraestrutura encriptada de ponta a ponta.
+            </p>
+          </div>
+        </div>
+
+        <!-- Complementary Modules -->
+        <div class="tl-item reveal">
+          <div class="tl-node pending"></div>
+          <div class="tl-content">
+            <div class="tl-top">
+              <h4>Módulos Complementares</h4>
+              <span class="tl-phase plan">Planeamento</span>
+            </div>
+            <p>
+              Integração contínua de algoritmos clínicos de suporte em domínios adjacentes,
+              incluindo protocolos de abordagem ao politraumatizado e vias verdes para
+              hipertensão na gravidez (parceria multidisciplinar).
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <div class="container">
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <svg viewBox="0 0 320 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M28 30 V50 C28 75 40 82 50 82 C60 82 72 75 72 50 V30" stroke="var(--teal)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="28" cy="30" r="7" fill="var(--teal)" stroke="var(--bg)" stroke-width="2.5"/>
+            <circle cx="50" cy="82" r="7" fill="var(--teal)" stroke="var(--bg)" stroke-width="2.5"/>
+            <circle cx="72" cy="30" r="7" fill="var(--teal)" stroke="var(--bg)" stroke-width="2.5"/>
+            <text x="95" y="68" font-family="system-ui, -apple-system, sans-serif" font-weight="bold" font-size="42" letter-spacing="-1" fill="var(--t1)">UBNIC</text>
+          </svg>
+        </div>
+        <div class="footer-copy">&copy; <script>document.write(new Date().getFullYear())</script> UBNIC. Todos os direitos reservados.</div>
+        <div class="footer-tagline">Desenvolvido com evidência em Portugal.</div>
+      </div>
+    </div>
+  </footer>
+
+</div>
+
+<script>
+/* Theme toggle */
+function toggleTheme(){
+  const html=document.documentElement;
+  const next=html.getAttribute('data-theme')==='dark'?'light':'dark';
+  html.setAttribute('data-theme',next);
+  try{localStorage.setItem('ubnic-theme',next)}catch(e){}
+}
+
+/* Scroll reveal */
+const reveals=document.querySelectorAll('.reveal');
+const observer=new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){e.target.classList.add('visible');observer.unobserve(e.target)}
+  });
+},{threshold:0.15,rootMargin:'0px 0px -40px 0px'});
+reveals.forEach(el=>observer.observe(el));
+
+/* ─── Hero SVG Scroll Morph: Line → Exact U Logo ─── */
+(function(){
+  const heroPath=document.getElementById('hero-path');
+  const nodes=document.querySelectorAll('.hnode');
+  const ripples=document.querySelectorAll('.hripple');
+  const labels=document.querySelectorAll('.hlabel');
+  const logoRings=document.querySelectorAll('.logo-ring');
+  if(!heroPath||!nodes.length)return;
+
+  /*
+    Logo SVG path (100×100 viewBox):
+      M28,30 V50 C28,75 40,82 50,82 C60,82 72,75 72,50 V30
+
+    Transform to 600×280 viewBox: scale ×4, offset (+100, −84)
+      x' = x×4 + 100,  y' = y×4 − 84
+
+    Exact logo path in hero viewBox:
+      M212,36 V116 C212,216 260,244 300,244 C340,244 388,216 388,116 V36
+  */
+
+  // Path template: M{0},{1} V{2} C{3},{4} {5},{6} {7},{8} C{9},{10} {11},{12} {13},{14} V{15}
+  //                  ↑start       ↑cp1     ↑cp2    ↑mid       ↑cp3     ↑cp4    ↑end-v  ↑end
+  const LINE=[60,80, 80, 60,80, 180,80, 300,80, 420,80, 540,80, 540,80, 80];
+  const LOGO=[212,36, 116, 212,216, 260,244, 300,244, 340,244, 388,216, 388,116, 36];
+
+  // Fading node positions (Evidência, Decisão) — on the U arms
+  const fadeS=[{x:180,y:80},{x:420,y:80}];
+  const fadeE=[{x:212,y:155},{x:388,y:155}];
+
+  // Label offsets {dx,dy} for all 5 nodes
+  const sOff=[{dx:0,dy:28},{dx:0,dy:28},{dx:0,dy:32},{dx:0,dy:28},{dx:0,dy:28}];
+  const eOff=[{dx:0,dy:-16},{dx:-50,dy:5},{dx:0,dy:28},{dx:50,dy:5},{dx:0,dy:-16}];
+
+  function lerp(a,b,t){return a+(b-a)*t}
+  function ease(t){return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2}
+  function sub(t,a,b){return Math.max(0,Math.min(1,(t-a)/(b-a)))}
+
+  function buildPath(p){
+    return `M${p[0].toFixed(1)},${p[1].toFixed(1)} `
+      +`V${p[2].toFixed(1)} `
+      +`C${p[3].toFixed(1)},${p[4].toFixed(1)} ${p[5].toFixed(1)},${p[6].toFixed(1)} ${p[7].toFixed(1)},${p[8].toFixed(1)} `
+      +`C${p[9].toFixed(1)},${p[10].toFixed(1)} ${p[11].toFixed(1)},${p[12].toFixed(1)} ${p[13].toFixed(1)},${p[14].toFixed(1)} `
+      +`V${p[15].toFixed(1)}`;
+  }
+
+  function update(rawT){
+    const t=Math.max(0,Math.min(1,rawT));
+    const e=ease(t);
+
+    // ── Interpolate all 16 path coordinates ──
+    const p=LINE.map((v,i)=>lerp(v,LOGO[i],e));
+    heroPath.setAttribute('d',buildPath(p));
+    heroPath.setAttribute('stroke-width',lerp(2.5,8,sub(t,0.1,0.9)));
+    heroPath.setAttribute('opacity',lerp(0.4,0.65,sub(t,0,0.7)));
+
+    // ── 3 logo nodes: extract from interpolated path ──
+    const mainPos=[
+      {x:p[0],y:p[1]},    // Dados (path start)
+      {x:p[7],y:p[8]},    // UBNIC (path midpoint)
+      {x:p[13],y:p[14]}   // Outcome (before final V, use the end-v y for node)
+    ];
+    // Outcome node y should match the end of the path (V value)
+    mainPos[2].y=p[15];
+
+    // ── 2 fade nodes: separate interpolation ──
+    const fadePos=[
+      {x:lerp(fadeS[0].x,fadeE[0].x,e),y:lerp(fadeS[0].y,fadeE[0].y,e)},
+      {x:lerp(fadeS[1].x,fadeE[1].x,e),y:lerp(fadeS[1].y,fadeE[1].y,e)}
+    ];
+
+    // All 5 positions in order: Dados, Evidência, UBNIC, Decisão, Outcome
+    const allPos=[mainPos[0],fadePos[0],mainPos[1],fadePos[1],mainPos[2]];
+
+    // ── Update nodes, ripples, labels ──
+    nodes.forEach((nd,i)=>{
+      nd.setAttribute('cx',allPos[i].x);
+      nd.setAttribute('cy',allPos[i].y);
+    });
+    ripples.forEach((rp,i)=>{
+      rp.setAttribute('cx',allPos[i].x);
+      rp.setAttribute('cy',allPos[i].y);
+    });
+    labels.forEach((lb,i)=>{
+      const dx=lerp(sOff[i].dx,eOff[i].dx,e);
+      const dy=lerp(sOff[i].dy,eOff[i].dy,e);
+      lb.setAttribute('x',allPos[i].x+dx);
+      lb.setAttribute('y',allPos[i].y+dy);
+    });
+
+    // ── Fade Evidência (1) & Decisão (3) ──
+    const fadeOp=lerp(1,0.2,sub(t,0.25,0.85));
+    const fadeR=lerp(7,4,sub(t,0.3,0.9));
+    const rippleFade=lerp(1,0,sub(t,0.2,0.7));
+    [1,3].forEach(i=>{
+      nodes[i].setAttribute('opacity',fadeOp);
+      ripples[i].style.opacity=rippleFade;
+      labels[i].setAttribute('opacity',fadeOp);
+      nodes[i].setAttribute('r',fadeR);
+    });
+
+    // ── Logo node rings track main nodes ──
+    const logoNodeMap=[0,2,4]; // indices in allPos
+    const ringOp=sub(t,0.5,0.95);
+    logoRings.forEach((ring,ri)=>{
+      const pos=allPos[logoNodeMap[ri]];
+      ring.setAttribute('cx',pos.x);
+      ring.setAttribute('cy',pos.y);
+      ring.setAttribute('opacity',ringOp);
+      ring.setAttribute('r',lerp(0,logoNodeMap[ri]===2?12:10,sub(t,0.4,0.9)));
+    });
+
+    // ── Main nodes grow ──
+    nodes[0].setAttribute('r',lerp(7,10,sub(t,0.3,0.9)));
+    nodes[2].setAttribute('r',lerp(10,12,sub(t,0.3,0.9)));
+    nodes[4].setAttribute('r',lerp(7,10,sub(t,0.3,0.9)));
+  }
+
+  update(0);
+
+  let ticking=false;
+  function onScroll(){
+    if(!ticking){
+      requestAnimationFrame(()=>{update(window.scrollY/500);ticking=false});
+      ticking=true;
+    }
+  }
+  window.addEventListener('scroll',onScroll,{passive:true});
+  window.addEventListener('resize',()=>update(window.scrollY/500));
+})();
+</script>
+</body>
+</html>
